@@ -1,0 +1,315 @@
+---
+layout: post
+title: "SIMDe 0.8.4 Released"
+date: 2024-12-21 00:00:00 -0700
+tags: announcements release
+author: Michael R. Crusoe
+---
+
+I’m pleased to announce the availability of the latest releases of [SIMD
+Everywhere](https://github.com/simd-everywhere/simde) (SIMDe),
+[version 0.8.4](https://github.com/simd-everywhere/simde/releases/tag/v0.8.4)
+representing two years of work by over 35 new contributors since
+version 0.8.2.
+
+Request for help: SIMDe has only one maintainer ([@mr-c](https://github.com/mr-c))!
+Please inquire about assisting in new work, code review, and more.
+
+SIMDe is a permissively-licensed (MIT) header-only library which
+provides fast, portable implementations of
+[SIMD](https://en.wikipedia.org/wiki/SIMD) intrinsics for platforms
+which aren’t natively supported by the API in question.
+
+For example, with SIMDe you can use
+[SSE](https://en.wikipedia.org/wiki/Streaming_SIMD_Extensions), SSE2, SSE3,
+SSE4.1 and 4.2, AVX, AVX2, and many AVX-512 intrinsics on
+[ARM](https://en.wikipedia.org/wiki/ARM_architecture),
+[POWER](https://en.wikipedia.org/wiki/IBM_POWER_instruction_set_architecture),
+RISC-V,
+[WebAssembly](https://webassembly.org/), or almost any platform with a
+C compiler.  That includes, of course, x86 CPUs which don't support
+the ISA extension in question (*e.g.*, calling AVX-512F functions on a
+CPU which doesn't natively support them).
+
+If the target natively supports the SIMD extension in question there
+is no performance penalty for using SIMDe.  Otherwise, accelerated
+implementations, such as NEON on ARM, AltiVec on POWER, WASM SIMD on
+WebAssembly, etc., are used when available to provide good
+performance.
+
+SIMDe is not just about implementing Intel/AMD intrinsics, it also has
+implementations for 99% of the ARM NEON intrinsics and in-progress support for
+others.
+
+SIMDe has already been used to port several packages to additional
+architectures through either upstream support or distribution
+packages, [particularly on Debian](https://wiki.debian.org/SIMDEverywhere).
+
+## What's new in 0.8.4
+
+# Summary
+
+* prefer NATIVE implementations over SIMDE_VECTOR_SUBSCRIPT_OPS by @mr-c in https://github.com/simd-everywhere/simde/commit/4f11a25dd68117b0947c52c5e87b20fa50567acc
+* Fix the portable memory functions and test them in CI by @mr-c in https://github.com/simd-everywhere/simde/pull/1311
+* psabi warnings: always silence by @mr-c in https://github.com/simd-everywhere/simde/pull/1332
+* AVX512: Of the 5160 functions currently in AVX-512, SIMDe implements 1857 (35.99%) (increase of 6.73%)
+
+# Details
+* legally we cannot accept the output of LLMs 842f544 @mr-c
+* add/normalize missing copyrights & license statements 206506d @mr-c
+
+## NEON intrinsics
+* avoid warnings when "__ARM_NEON_FP" is not defined. f046ab7 @clopez
+* abs: vabs_f32, vabs_f64 and vabsh_f16 clear the sign bit, as FPAbs does bdd5a54 @stellar-aria
+* Rename ARM ROL/ROR functions with a SIMDE prefix. cb846d9 @Syonyk
+* define native alias only under the inverse of the conditions of a pass-through 2b450c0 @mr-c
+* cmla{_rot{90,180,270},}_lane: fix implementations with correct tests (confirmed on an ARMv8.3 system) 00ea77e @wewe5215
+* crc32: define `SIMDE_ARCH_ARM_CRC32` and consistently use it 01470d2 @mr-c
+* qdmlal: fix saturation (#1194) cf1db25 @Ryo-not-rio
+* qdmlsl: fix instructions to use saturation correctly 44a748a @Ryo-not-rio
+* qdmulh: Fix vqdmulhs_s32 native alias. 403e942 @Syonyk
+* qdmulh: cover the vqdmulh saturation edge in tests 0aeacb6 @jinboson
+* qdmull: Fix SQDMULL implementation for 32-bit inputs. (#1255) 948b236 @Syonyk
+* qrdmulh: Remove incorrect SSE code. 8e27139 @Syonyk
+* qrshl: Fix incorrect UQRSHL implementation. 2c6adb6 @Syonyk 
+* qshl: Fix UQSHL to match hardware.  Add extensive test vectors. (#1256) e5d5064 @Syonyk
+* qshlu: Fix vqshlud_n_s64 implementation to be 64-bit. 3527e86 @Syonyk
+* sli_n: Fix invalid shifts (#1253) 8067442 @Syonyk 
+* vminnmv_f16: remove duplicate statement (#1208) d1d9f82 @mr-c
+* `ld1{,q_x[234]}`: speedups on SSE[32] & WASM by @mr-c in https://github.com/simd-everywhere/simde/pull/1329
+* Avoid undefined behaviour with signed integer multiplication by @rathann in https://github.com/simd-everywhere/simde/pull/1296
+* Add NEON float16 multi-vectors to native aliases by @stellar-aria in https://github.com/simd-everywhere/simde/commit/bb7c56f062879911987eda48e43d6ac64e1526cd
+* cvt: Check for boundary conditions in saturation for `simde_vcvts_u32_f32` dc4c35b @nileshpatra
+* cmla_{,rot{90,180,270}_}lane.h: unshadow the optimized implementations cc7d5c6 @mr-c
+* cvt: vcvtq_u32_f32 and vcvtq_u64_f64 convert lanes at or above 2^31 / 2^63 on SSE2 (#1478) 5cc5708 @stellar-aria
+* cvt: fix more saturated conversions (#1486) 938298a @cwiede
+
+## WASM intrinsics
+* Use vqtbl1q_s8 for swizzle on A64V8 for SIMD and relaxed SIMD cc45f1d @jawj
+* fix SSE2 u32x4_trunc_sat_f32x4 conversion 8afeac1 @JairusSWF
+* wasm: fix scalar fallback build warnings 65c15e6 @turbolent                     
+* wasm: fix scalar SIMD fallbacks 84dc881 @JairusSW
+* add i16x8_relaxed_q15mulr, i16x8_relaxed_dot_i8x16_i7x16 and i32x4_relaxed_dot_i8x16_i7x16_add 6d38a12 @matthargett
+
+## x86 intrinsics
+* fma: Use 128 bit fnmadd_pd to do 256 bit fnmadd_pd (#1197) bd05320 @AlexK-BD
+* some better implementations for MSVC and others without `SIMDE_STATEMENT_EXPR_` 1691ae0 @mr-c
+* Added some bmi1 and bmi2 intrinsics 1532653 @ethomag
+* fma: improve fallback for simde_mm256_fmadd_pd 31c77a1 @mr-c
+* f16: implement rounding support 05dbd17 @TheNumbat
+* tidy includes 54bb640 @mr-c
+* clmul: allow VEX-encoded _mm256_clmulepi64_epi128 without AVX512VL b480d43 @fo40225
+* gfni: performance improvements f24a64e @fo40225
+* bmi: enable the 64-bit native intrinsics only for 64-bit systems. e3f6c25 @mr-c
+* aes native aliases: add missing #undefs 90e28e2 @mr-c
+* x86: fix simde_mm_blend_epi32 and simde_x_mm_negate_pd c0be26b 1a82fe2 @jinboson
+
+### SSE* intrinsics
+* sse4.2: Apply half tabular method in `_mm_crc32` family for the best trade-off between performance and lookup table size 0f68b62 @Cuda-Chen
+* sse2: move definition of 'value' to correct branch in `simde_mm_loadl_epi64` b8e468a @K-os
+* sse2: fix overflow error detected by clang scan-build in simde_mm_srl_epi{16,32,64} when count is too high 
+* {sll,srl,sra}: clamp and test out-of-range variable shift amounts by @aqrit in https://github.com/simd-everywhere/simde/commit/cf4ec2d5cc4340efd6e20801d58ef537ef670478 https://github.com/simd-everywhere/simde/commit/11ac5d8980ac9e9e61026e2bf14ab2cb8c61379b1a9d47f @mr-c
+* sse{,2,4.1}: fix a few rounding and NaN issues  (#1360) ac0ce43 @TheNumbat
+
+### AVX*
+* avx: `_mm256_storeu_pd` and `_mm256_loadu_pd` using 128 bit lanes 96054b8 @AlexK-BD
+* avx: use INT64_C when the destination is i64 (#1238) 60a3a24 @jinboson
+* avx: use memcpy instead of HEDLEY_REINTERPRET_CAST by @mr-c in https://github.com/simd-everywhere/simde/commit/40f8f99dfff0a66e4ad1f4738e8f11d0c09ac457
+* avx: fix native implementation of `simde_mm256_permute2f128_si256` by @ethomag in https://github.com/simd-everywhere/simde/pull/1338
+* avx: adjust rounding modes & other LSX fixes (#1379) 51d5f4c @TheNumbat
+* avx: fix cvtt bounds d542caa @TheNumbat
+* avx: `_mm256_castps128_ps256` maybe uninitialized (#1344) dd8be31 @ethomag
+* avx2: make simde_mm256_blend_epi16(a, b, imm8) map to native intrinsic by @ethomag in https://github.com/simd-everywhere/simde/pull/1342
+* avx2: `_mm256_permute4x64_epi64`: Avoid "may be used uninitialized" warning by @ethomag in https://github.com/simd-everywhere/simde/commit/9898205de0e81c23b0c409edb704bd88675c24a4
+* avx2: {sll,srl,sra}: clamp and test out-of-range variable shift amounts by @aqrit in https://github.com/simd-everywhere/simde/commit/7bf15892d2190113b1d2dba4e2d59d731e6fc6ba https://github.com/simd-everywhere/simde/commit/edb6dfd8aabec9c360522718b1c38a1c48c37ea1
+* avx2: to use SIMDE_X86_AVX2_NATIVE guard b5343dc to use direct access f0508fb @woobble
+
+### AVX512
+* avx512f: new intrinsics family: fmaddsub (#1246) 6daf535 @robinchrist
+* misc fixes for `AVX512{F,VL}_NATIVE` by @mr-c in https://github.com/simd-everywhere/simde/pull/1279
+* add: implemented `_mm{,256}_mask{,z}_add_{epi8,ps,pd,sd}` (#1364) ef702b0 @ajraymon
+* adds/and: many new functions 9e7d32c @ajraymond
+* abs: `_mm256_{mask_abs_epi8,insertf{64x2,32x4}}` (#1359) 7f2dbef @ajraymond
+* abs: `_mm256_mask{,z}_abs_epi{8,16,32}` e744c72 @ajraymond
+* compress: add maskz_compress_epi8 and mask_compressstoreu_epi8 3191483 @fo40225
+* cmpgt: add implementations and tests for simde_mm_cmpgt_epi8_mask, simde_mm256_cmpgt_epi8_mask 3aeb552 @woobble
+* cmpneq: finish the implementations; synch with cmpeq by @mr-c in https://github.com/simd-everywhere/simde/commit/83141fd6b78ef7181c33858d1ef9a774cb5033fd
+* cmpeq: finish the rest of the intrinsics by @mr-c in https://github.com/simd-everywhere/simde/pull/1314
+* cvt: `_mm512_cvt{epi16_epi{8,64},epi8_epi{32,64}}`, `_mm{,256,512}_cvtepi32_epi{8,16,64}}`, `_mm512_cvtepi64_{epi{8,16},pd}`, `_mm512_cvtpd_epi{32,64}` 985ab71 `_mm_cvtepi16_epi9` 8dc41ed use HEDLEY_REINTERPRET_CAST and HEDLEY_STATIC_CAST for type conversions 3a897df `_mm512_cvtepi8_epi32` use direct access f0508fb update conversion test values to use INT32_MIN for edge cases 1747b24 @woobble
+* cvt: add simde_mm512_cvtepu8_epi32 c7e9883 @fo40225
+* dpbf16: avoid GCC's broken 512-bit masked intrinsics 86a764e @fo40225
+* expand{,loadu}: implement more intrinsics by @mr-c in https://github.com/simd-everywhere/simde/pull/1312
+* extract: add implementations and tests for simde_mm512_extracti64x2_epi64, simde_mm512_mask_extracti64x2_epi64, and simde_mm512_maskz_extracti64x2_epi64 0b134b8 fix simde_mm512_mask_extracti64x2_epi64 and simde_mm512_maskz_extracti64x2_epi64 to use simde_mm_mask_mov_epi64 and simde_mm_maskz_mov_epi64 bfb9b0d add implementations and tests for simde_mm256_extracti64x2_epi64, simde_mm256_mask_extracti64x2_epi64, and simde_mm256_maskz_extracti64x2_epi64 f5c6860 fix macro definition for simde_mm512_mask_extracti32x8_epi32 to use correct feature guard de4257b @woobbl
+* insert: `_mm256_insert{f32x4,i64x2}` 1595a38 @ajraymond
+* slli & srli: add missing intrinsics by @mr-c in https://github.com/simd-everywhere/simde/pull/1317
+* sllv: new 14ff34b @woobble
+* loadu: almost all of the remaining intrinsics by @mr-c in https://github.com/simd-everywhere/simde/pull/1320
+* loadu: add implementation and test for simde_mm256_maskz_loadu_epi8 6dd71de @woobble
+* `__mmask8` native by @mr-c in https://github.com/simd-everywhere/simde/pull/1323
+* permutexvar: implement mm256_permutexvar_pd directly, without casting d972391 @mr-c
+* srli: add mask{,z} varients by @mr-c in https://github.com/simd-everywhere/simde/pull/1310
+* storeu: add `_mm256_mask_storeu_epi{8,32,64}` by @michael-chuh in https://github.com/simd-everywhere/simde/pull/1328
+* storeu: fix mask storeu zeroing out original memory by @michael-chuh in https://github.com/simd-everywhere/simde/pull/1331
+* storeu: implement remaining instrinsics by @mr-c in https://github.com/simd-everywhere/simde/pull/1334
+* stream: Add the AVX-512F non-temporal store/load intrinsics c572063 @herr-thomas-magnusson
+* sub: add mask{,z} varients by @michael-chuh in https://github.com/simd-everywhere/simde/pull/1327
+* AVX512CD: implement remaining instrinsics by @mr-c in https://github.com/simd-everywhere/simde/pull/1336
+* add more reduction functions for 32-bit and 64-bit integers, floating-point, and bitwise operations (#1395) c3e0eb1 @AdrianRiedl
+* avx10: turn on most SIMDE_ARCH_X86_AVX512* flags when AVX10.x is enabled fdc4d5f @mr-c
+
+
+## Arch support
+### Altivec implementations
+* wasm: add u16x8 and u8x16 avgr AltiVec optimized implementations f9bf637 @wrv
+### arm / arm64
+* wasm: add u16x8 and u8x16 avgr NEON optimized implementations 7e65734 @wrv
+* wasm simd128: fix a FAST_NANS error on arm64 a9ebb8a @mr-c
+* arm neon native: FCMLA with 16-bit floats, requires the FP16 feature 4936149 @mr-c
+* arm neon native: replace use of `SIMDE_ARCH_ARM_CHECK(8+)` with feature checks. afd77a9 @mr-c
+* enable poly128_t more widely 1740b8a @mr-c
+### LongAarch implementations
+* float16: use a portable version to avoid compilation errors 600050d @XiWeiGu
+* x86/sse2: add lsx support b331ea2 @HecaiYuan
+* x86/sse2: small fixes for loongarch d344e3c @jinboson
+* x86/sse4.2: add loongarch lsx optimized implementations fa6a869 @HecaiYuan      
+* x86/sse4.1: add loongarch lsx optimized implementations f85ad3b @HecaiYuan      
+* x86/ssse3: add loongarch lsx optimized implementations 879be03 @HecaiYuan       
+* x86/sse3: add loongarch lsx optimized implementations 8fdc0e8 @HecaiYuan        
+* x86/sse: Fix type convert error for LSX. a6d4207 @yinshiyou
+* x86/sse: add loongarch lsx optimized implementations 49f73d9 @HecaiYuan         
+* x86/avx2: add loongarch lasx optimized implementations (#1241) d62ab5a @jinboson
+* x86/avx2: small fixes for loongarch 1bbb5af @jinboson                           
+* x86/avx: add loongarch lasx optimized implementations (#1239) 5e406dc @jinboson
+* x86/avx: reoptimized `simde_mm256_addsub_ps/d` with lasx 4242de3 @jinboson        
+* x86/clmul: `_x_bitreverse_u64`: add loongarch implementation (#1249) 866cc57 @jinboson
+* x86/fma: add loongarch lasx optimized implementations d2cd71b @jinboson         
+* x86/f16c: add loongarch lasx optimized implementations a70fca2 @jinboso
+* x86 sse2: fix GCC build failure by @jinboson in https://github.com/simd-everywhere/simde/pull/1287
+* x86 sse2: `_mm_div_pd` remove broken LSX implementation by @mr-c in https://github.com/simd-everywhere/simde/commit/239188b9bde2cce47d6e3b9cb9bda9ac2340c4bd
+* x86 sse2: LSX fix for simde_x_mm_select_pd by @mr-c in https://github.com/simd-everywhere/simde/commit/c05bb8148fb1d27f3dc5c9b881e42ca620098327
+* README: Add LoongArch64 for Hardware support (#1382) 67f02ba @jinboson
+* x86/sse2: Fix typo in LSX implementation for simde_mm_cvttpd_epi32 dd260c5 @iv-m 
+* x86/sse2 mm_cvttps_epi32 : Fix fast math LSX codepath 3427dcd @iv-m
+* x86/sse2 loong64: Fix fast math codepath for simde_mm_cvtps_epi32 cea68d9 @iv-m
+* x86/sse: Fix fast math LSX codepath for simde_mm_cmpunord_ps 3f5efb7 @iv-m
+* x86/sse2: Fix typo about SIMDE_LOONGARCH_LSX_NATIVE cdcfd24 @HecaiYuan 
+* x86/avx512/fixupimm: work around GCC LoongArch bug 121064 56f6d6b @HecaiYuan
+* x86/sse: fix conditional compilation for Loongarch LSX 56dfa71 @elysia-best
+* x86/avx, avx2: use SIMDE_LOONGARCH_LSX_NATIVE guard for Loongarch LSX intrinsics dac7320 @elysia-best
+* x86/avx: Fix LSX implementation issues in comparison and load functions 63cda41 @elysia-best
+* arm/neon: add LSX implementations 72abe1e @jinboson
+* arm/neon: add LSX implementation for vqdmulhq_s16 183bb2a @jinboson
+* arm/neon: add LSX implementations for vpaddlq_{s8,s16,u8,u16} c6bc9b8 @jinboson
+* loongarch: report the natural vector size correctly for LSX and LASX b6b7850 @jinboson
+* x86: fix the simde_mm_shuffle_pd immediate dispatch on LSX 69d25e9 @jinboson
+* x86: fix the NLT, NLE and GE predicates in simde_mm256_cmp_pd on LASX c0fac16 @jinboson
+* x86: fix the sign of zero in simde_x_mm_negate_ps on LSX 6ed9312 @jinboson
+* x86: fix the NLT, NLE and GE predicates in simde_mm_cmp_sd and simde_mm_cmp_ss 2e52249 @jinboson
+### Sparc implementations:
+* float16: use a portable version to avoid compilation errors 0ff5341 @brad0
+### RISCV64 implementations
+* arm: improve performance in vqadd and vmvn in risc-v 17416b1 @zengdage
+* arm/neon: additional RVV implementations (43 instructions) - part 1 (#1188) 6346405 @Ruhung
+* arm/neon: additional RVV implementations (34 instructions) - part 2. (#1189) c903416 @wewe5215
+* x86 sse2: fix `_mm_pause` for RISCV systems ed042d5 @mr-c
+* arm neon cge: riscv64 remove broken vcge_s32 impl by @mr-c in https://github.com/simd-everywhere/simde/commit/942df2bf5176ff4841d9567f6b9184084f209057
+* [Neon][RVV] Enable RVV when there are zve64d and zvl128b flags. by @Ruhung in https://github.com/simd-everywhere/simde/pull/1284
+* [Neon][RVV] Enable RVV segment load/store only when we have __riscv_zvlsseg flag. by @Ruhung in https://github.com/simd-everywhere/simde/pull/1285
+* [Neon][RVV] add min.h and max.h RVV implementations. by @Ruhung in https://github.com/simd-everywhere/simde/pull/1283
+* [Neon][RVV] Fallback to autovec without mrvv-vector-bits flag. by @Ruhung in https://github.com/simd-everywhere/simde/pull/1282
+* [NEON] Fix mvn.h to correctly handle RVV instructions. by @Ruhung in https://github.com/simd-everywhere/simde/commit/1d74b5b536c8881ada5474f15490115e22341e84
+* Revert "neon riscv64: Enable RVV segment load/store only when we have `__riscv_zvlsseg` flag. (#1285)" 99fef32 @Ruhung
+### WASM
+* arm neon st2: add vst2_u8 WASM optimized implementation 9aeb89e @wrv                     
+* arm neon shll_n: add vshll WASM optimized implementations 1fdca85 @wrv                      
+* arm neon st4: add vst4_u8 WASM optimized implementation 7f47244 @wrv
+* sse2: remove redundant `mm_add_pd` optimized implementation for WASM (#1190) 8ee42f6 @wrv
+* sse2: Wasm SIMD version of `_mm_sad_epu8` bc37d4b @wrv
+* remove use of non-standard `_div` instructions by @mr-c in https://github.com/simd-everywhere/simde/commit/36e30c5ead9c34725d72beef1b3259d7137ac72a
+* `__wasm_fp16__` is required for Float16 with emscripten or wasi by @mr-c in https://github.com/simd-everywhere/simde/pull/1333
+### PowerPC implementations
+* x86 sse2: add powerpc*-darwin support for `simde_mm_pause` by @barracuda156 in https://github.com/simd-everywhere/simde/pull/1319
+* math: use fpclassify for isinf on PowerPC to avoid QEMU xststdcsp bug 367716f @fo40225
+* x86: fix AltiVec version guards for POWER8-only intrinsics (sse2, sse4.1) be8d455 @fo40225
+* arm: fix AltiVec version guards for POWER8-only intrinsics (neon/paddl) 6ca8622 @fo40225
+* simd128: fix AltiVec version guards for POWER8-only intrinsics 5c7f634 @fo40225
+* arm neon st4: simde_vst4_s16 for wasm a129c19 @0xbe7a
+* arm neon qrdmulh: simde_vqrdmulhq_s16 for wasm bf2fb00 @0xbe7
+### z/Arch
+* neon/cvz: stop using deprecated functions. 776d0b6 @mr-c
+## Compiler Specific
+### Clang
+* Don't use `_Float16` on s390x a1ce45c @mcatanzaro
+* Don't use `_Float16` on non-SSE2 x86 40f4d28 @mcatanzaro
+* x86 avx512: fix clang type redef error f4daa86 @bd-jahn
+* detect-clang: detect version 20 by @mr-c  in https://github.com/simd-everywhere/simde/pull/1303/commits/7c7031e7f0ee9bd5343c4c7bbe2478ad7a4677b6
+* clang: mark two bugs as being fixed in Clang 19 by @mr-c in https://github.com/simd-everywhere/simde/commit/d6b282d94278121f6304bc8344eeb8dc68c5e77a
+* x86 clmul `_mm_clmulepi64_si12`: add upper-bounds on the clang-check 4c25d8a @mr-c
+* make number conversions explicit to avoid warning in clang 21+ 7a66667 @mr-c
+* clang 21+ s390x needs '--rtlib=compiler-rt' f286e05 @mr-c
+* x86 sse3 simde_mm_loaddup_pd: silence clang 21+ warning cf5f393 @mr-c
+* detect-clang: add 21, 22, and 23 6be3225 @mr-c
+* clang 21.1.1+: workaround regression in the `_mm_mask{,z}_fixupimm{,_round}_{ss,sd}` intrinsics b928608 @mr-c
+* clang-detect: fix version 21 detection in C 3cad6d6 @mr-c
+* fix for 179057 has been distributed 161080b @mr-c
+* arm neon: additional SIMDE_BUG_CLANG_BROKEN_BF16_FOR_FP16 fixes 3551b69 @mr-c
+### GCC
+* Use `_Float16` in C++ on aarch64 with GCC 13+ e30e6ec @mcatanzaro
+* arm neon: fix arm64 gcc11 build excess elements in vector failure d370f28 @Qingwu-Li
+* arm neon: avoid vst1_*_x4 built-in functions in GCC 11 and before 557fd6d @Qingwu-Li
+* arm neon sm3: gcc-14 -O3 complained about some possible uninitialized values 99ac62b @mr-c
+* arm neon `_vext_p6`: reverse logic to avoid GCC14 i586 bug (#1251) e958b0a @mr-c
+* risc64 gcc-14: Disable uninitialized variable warnings for some ARM neon SM3 functions b2ad094 @Syonyk
+* simde-aes: gcc 13.2+ ignore unused variable warnings f4f5904 @mr-c
+* arm neon gcc-12 FRINT workaround e5605e9 @mr-c
+* arm64 gcc FRINT: skip native call on GCC by @mr-c in https://github.com/simd-everywhere/simde/pull/1299
+* gcc 13 + 15: two bugs fixed, skip their workarounds if possible by @mr-c in https://github.com/simd-everywhere/simde/pull/1300
+* silence some warnings when in `-pedantic` mode by @mr-c in https://github.com/simd-everywhere/simde/pull/1302
+* x86 avx g++: silence two more false positive warnings about 'maybe uninitialized' (#1345) 0b7e610 @ethomag
+* gcc 15+ arm64+sha3: work around broken vxarq_u64 4cb49ac @mr-c
+* gcc 15.2 riscv -O3 arm ext: silence spurious warning 730dd71 @mr-c
+* gcc 16.0 riscv -O3 arm ld2: silence spurious warning 9cfa657 @mr-c
+* gcc-16 loong64: work around for https://gcc.gnu.org/bugzilla/show_bug.cgi?id=123807 8a57b63 @mr-c
+* x86 avx512 s[lr]li loong64: actually use SIMDE_BUG_GCC_123807 to avoid bug 9b78259 @mr-c
+* bug 123584 has been fixed in the GCC 16 development branch 58160b2 @mr-c
+* Fixes incorrect results with `-O2 -fstack-protector-strong` for x86 avx512 permutexvar by implementing `_mm256_permutexvar_pd` directly, without casting.  d972391 @mr-c
+* x86/avx: Workaround for GCC ICE on loongarch64 3a843b8 @iv-m
+* x86/avx, x86/sse: workaround for -Werror=maybe-uninitialized on loongarch64 6aaec54 @iv-m
+* arm neon ext: small adjustment to reduce risk of -Werror=maybe-uninitialized 7674cf9 @mr-c   
+* arm/neon: Disable (maybe) uninitialized variable warnings on loongarch64 a9e2d63 @iv-m
+* loong64: work around the vec_perm_const bug in the LoongArch backend 7fbab14 @HecaiYuan  
+* math: restrict __builtin_roundeven to glibc >= 2.25 on GCC 10+ 6b772fe @jkkim0724
+* x86 avx512 dpbf16: bug submitted and fixed upstream. c1f620b @mr-c
+* gcc-16 -O3 silence uninitialized warning 0e4446a @mr-c
+* arm neon ld2 gcc: expand use of SIMDE_DIAGNOSTIC_DISABLE_UNINITIALIZED_ c91604e @mr-c
+* arm neon bug fixed in gcc-17 bc9ae8f @mr-c
+* x86 avx512 and: skip some AVX512VL native intrinsics on GCC prior to 10.x. 44f2762 @mr-c
+* arm neon: skip bf16 native intrinsics on before version 13 94e7012 @mr-c
+* i386/s390x: scalar vector binary operation bug appears to be fixed in recent versions. 2b111ee @mr-c
+* arm: audit of bug 95399; some intrinsics already fixed 626c590 @mr-c
+### Emscripten
+* cope with deprecation of `__EMSCRIPTEN_major__` 2792ffb @mr-c
+### MSVC
+* add `simde_MemoryBarrier` to avoid including `<windows.h>` f47e3c5 @Epixu
+* x86 avx: fix test for MSVC where CONSTIFY doesn't work by @mr-c in https://github.com/simd-everywhere/simde/pull/1338/commits/a5f746b9a9cb4d4727fdea76ff3033548dff47c6
+* fix for including math.h, but not cmath, and then trying to use SIMDe. (#1363) 5926ee9 @mr-c
+* still no AVX512FP16, even with /arch:AVX10.1 or .2 7834df7 @mr-c
+* x86 avx512: fix for MSVC /arch:AVX10.x for BF16 b15daa0 @mr-c
+* no support for 128-bit types 21a649a @mr
+* arm64 neon: work around 2 miscompilation bugs 2d1aabc @mr-c 
+* arm neon qrshrn_n: mark msvc bug as fixed in Microsoft Visual Studio 18.12.0. dd33c3e @mr-c
+
+**Changelog since v0.8.4-rc3**: https://github.com/simd-everywhere/simde/compare/v0.8.4-rc3...v0.8.4
+**Full git log since v0.8.2**: https://github.com/simd-everywhere/simde/compare/v0.8.2...v0.8.4
+
+## Getting Involved
+
+If you're interested in using SIMDe but need some specific functions
+to be implemented first, please [file an
+issue](https://github.com/simd-everywhere/simde/issues/new) and we may
+be able to prioritize those functions.
+
+If you're interested in helping out please get in touch.  We have [a
+chat room on Matrix/Element](https://gitter.im/simd-everywhere/community)
+if you have questions, or of course you can just dive right in on [the issue
+tracker](https://github.com/simd-everywhere/simde/issues).
