@@ -9,7 +9,7 @@ author: Michael R. Crusoe
 I’m pleased to announce the availability of the latest releases of [SIMD
 Everywhere](https://github.com/simd-everywhere/simde) (SIMDe),
 [version 0.8.4](https://github.com/simd-everywhere/simde/releases/tag/v0.8.4)
-representing two years of work by over 35 new contributors since
+representing two years of work by over 50 contributors (35 of them new!) since
 version 0.8.2.
 
 Request for help: SIMDe has only one maintainer ([@mr-c](https://github.com/mr-c))!
